@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Responsive viewport and character set for mobile, tablet, and desktop -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Server-rendered CSRF token passed to JavaScript API requests -->
+  <meta name="csrf-token" content="REPLACE_WITH_SERVER_CSRF_TOKEN">
+  <title>EthioCart — Combined Storefront, About & Admin UI (ETB)</title>
+
+  <!-- Font Awesome icons & Chart.js visualization library -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN SYSTEM TOKENS (Dark Navy, White, Gold Accent, Soft Gray)
+       ========================================================================= */
+    :root {
+      --navy-900: #081224;       /* Deep navy for headers, footers, and admin sidebar */
+      --navy-800: #0f203d;       /* Secondary navy for category navigation and dark buttons */
+      --navy-700: #18315c;       /* Navy hover state */
+      --gold-500: #d49b27;       /* Gold accent for CTAs, badges, and highlights */
+      --gold-600: #b88114;       /* Gold hover state */
+      --bg-page: #f4f6f9;        /* Soft gray background */
+      --surface: #ffffff;        /* Pure white cards and panels */
+      --text-main: #0f172a;      /* High-contrast body text */
+      --text-muted: #526071;     /* Muted helper text */
+      --border-subtle: #e2e8f0;  /* Subtle hairline borders */
+      --success: #15803d;        /* Paid / verified status */
+      --warning: #b45309;        /* Pending / low-stock status */
+      --danger: #b91c1c;         /* Alert / wishlist active color */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 8px rgba(8, 18, 36, 0.06);
+      --shadow-md: 0 10px 28px rgba(8, 18, 36, 0.10);
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .container {
+      width: min(1280px, 100% - 2rem);
+      margin-inline: auto;
+    }
+
+    /* Touch-friendly buttons (minimum 44px height) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.65rem 1.2rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--gold-500);
+      color: var(--navy-900);
+    }
+
+    .btn-primary:hover {
+      background: var(--gold-600);
+    }
+
+    .btn-navy {
+      background: var(--navy-800);
+      color: #ffffff;
+    }
+
+    .btn-navy:hover {
+      background: var(--navy-700);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Top workspace switcher to preview Storefront, About, and Admin Dashboard */
+    .mode-switcher {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 0.55rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .mode-tab {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .mode-tab.active {
+      background: var(--gold-500);
+      color: var(--navy-900);
+      border-color: var(--gold-500);
+    }
+
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    /* =========================================================================
+       2. HEADER, NAVIGATION & STOREFRONT SECTIONS
+       ========================================================================= */
+    .announcement-bar {
+      background: var(--navy-900);
+      color: #ffffff;
+      font-size: 0.85rem;
+      padding: 0.5rem 0;
+    }
+
+    .announcement-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .announcement-inner a {
+      color: var(--gold-500);
+      font-weight: 600;
+    }
+
+    .site-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.85rem;
+    }
+
+    .mobile-menu-toggle {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      min-width: 44px;
+      min-height: 44px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .brand-logo i {
+      color: var(--gold-500);
+    }
+
+    .search-bar {
+      flex: 1;
+      max-width: 520px;
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 0.9rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .icon-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--navy-900);
+      padding: 0.4rem;
+    }
+
+    .badge {
+      background: var(--gold-500);
+      color: var(--navy-900);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+    }
+
+    .category-nav {
+      background: var(--navy-800);
+      color: #ffffff;
+    }
+
+    .category-list {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      overflow-x: auto;
+      padding-block: 0.65rem;
+    }
+
+    .category-list a {
+      white-space: nowrap;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #e2e8f0;
+      transition: color 0.15s ease;
+    }
+
+    .category-list a:hover {
+      color: var(--gold-500);
+    }
+
+    .hero-section {
+      background: linear-gradient(125deg, var(--navy-900) 0%, var(--navy-700) 100%);
+      color: #ffffff;
+      padding: 3rem 0;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .pill-tag {
+      display: inline-block;
+      background: rgba(212, 155, 39, 0.18);
+      color: var(--gold-500);
+      border: 1px solid rgba(212, 155, 39, 0.45);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 0.9rem;
+      font-size: clamp(1.9rem, 3.6vw, 3rem);
+      line-height: 1.15;
+    }
+
+    .hero-copy p {
+      margin: 0 0 1.5rem;
+      color: #cbd5e1;
+      max-width: 54ch;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .hero-visual img {
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: var(--navy-800);
+    }
+
+    .section {
+      padding: 2.5rem 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--navy-900);
+    }
+
+    .view-all {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--navy-800);
+    }
+
+    .category-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .category-tile {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 0.85rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .category-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold-500);
+    }
+
+    .category-tile i {
+      font-size: 1.35rem;
+      color: var(--navy-800);
+    }
+
+    .filter-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .filter-controls select,
+    .filter-controls input {
+      min-height: 40px;
+      padding: 0 0.75rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+
+    .grid-products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .product-media {
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #eef2f6;
+      aspect-ratio: 4 / 3;
+    }
+
+    .product-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .discount-badge {
+      position: absolute;
+      top: 0.55rem;
+      left: 0.55rem;
+      background: var(--gold-500);
+      color: var(--navy-900);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .wishlist-btn {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--navy-900);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .wishlist-btn.active {
+      color: var(--danger);
+    }
+
+    .product-cat {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .product-title {
+      margin: 0.2rem 0 0.4rem;
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+
+    .product-rating {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .product-rating .fa-star {
+      color: var(--gold-500);
+    }
+
+    .product-price {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .product-price strong {
+      font-size: 1.05rem;
+      color: var(--navy-900);
+    }
+
+    .product-price del {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .product-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+    }
+
+    .promo-banner {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 2rem 0;
+    }
+
+    .promo-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .promo-inner h3 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+    }
+
+    .promo-inner p {
+      margin: 0;
+      color: #cbd5e1;
+    }
+
+    .two-col-split {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+
+    .review-card, .newsletter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .review-card {
+      margin: 0;
+    }
+
+    .review-card footer {
+      margin-top: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .newsletter-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+    }
+
+    .newsletter-form input {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 0.85rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .site-footer {
+      background: var(--navy-900);
+      color: #cbd5e1;
+      padding-top: 2.5rem;
+      margin-top: 2rem;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.4fr repeat(3, 1fr);
+      gap: 1.75rem;
+      padding-bottom: 2rem;
+    }
+
+    .site-footer h3, .site-footer h4 {
+      margin: 0 0 0.75rem;
+      color: #ffffff;
+    }
+
+    .site-footer ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+    }
+
+    .site-footer ul a:hover {
+      color: var(--gold-500);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-block: 1rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    /* =========================================================================
+       3. ADMIN DASHBOARD STYLES
+       ========================================================================= */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 85vh;
+    }
+
+    .admin-sidebar {
+      background: var(--navy-900);
+      color: #e2e8f0;
+      padding: 1.25rem 0.9rem;
+    }
+
+    .admin-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+      padding: 0 0.65rem 1.25rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 1rem;
+    }
+
+    .admin-brand i {
+      color: var(--gold-500);
+    }
+
+    .admin-nav {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .admin-nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+
+    .admin-nav a:hover,
+    .admin-nav a.active {
+      background: var(--navy-700);
+      color: #ffffff;
+    }
+
+    .admin-nav a.active {
+      border-left: 3px solid var(--gold-500);
+    }
+
+    .admin-main {
+      padding: 1.5rem;
+    }
+
+    .admin-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .admin-topbar h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--navy-900);
+    }
+
+    .admin-user-pill {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-card.alert {
+      border-color: rgba(185, 28, 28, 0.35);
+    }
+
+    .kpi-label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      color: var(--navy-900);
+    }
+
+    .charts-grid, .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card h2 {
+      margin: 0 0 0.9rem;
+      font-size: 1.1rem;
+      color: var(--navy-900);
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 0.65rem 0.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .status-paid {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .status-pending {
+      background: #fef3c7;
+      color: var(--warning);
+    }
+
+    /* Toast Notifications */
+    .toast-stack {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .toast {
+      background: var(--navy-900);
+      color: #ffffff;
+      border-left: 4px solid var(--gold-500);
+      padding: 0.85rem 1.1rem;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.92rem;
+    }
+
+    /* =========================================================================
+       4. RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .two-col-split,
+      .charts-grid,
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .mobile-menu-toggle {
+        display: inline-grid;
+        place-items: center;
+      }
+
+      .header-main {
+        flex-wrap: wrap;
+      }
+
+      .search-bar {
+        order: 3;
+        max-width: 100%;
+        flex-basis: 100%;
+      }
+
+      .category-nav {
+        display: none;
+      }
+
+      .category-nav.open {
+        display: block;
+      }
+
+      .category-list {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.65rem;
+        padding-block: 0.85rem;
+      }
+
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Workspace Switcher: Switch between Storefront, About Us, and Admin Dashboard -->
+  <div class="mode-switcher">
+    <span><strong>EthioCart Combined UI</strong> — Storefront + About + Admin Dashboard (ETB / Chapa)</span>
+    <div class="mode-tabs" role="tablist">
+      <button type="button" class="mode-tab active" data-view-tab="storefront">Storefront</button>
+      <button type="button" class="mode-tab" data-view-tab="about">About Us</button>
+      <button type="button" class="mode-tab" data-view-tab="admin">Admin Dashboard</button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SHARED HEADER & NAVIGATION (Storefront & About)
+       ======================================================================= -->
+  <div id="shared-chrome">
+    <!-- Top Announcement Bar -->
+    <div class="announcement-bar" role="region" aria-label="Store announcements">
+      <div class="container announcement-inner">
+        <span>Free delivery in Addis Ababa on orders above 5,000 ETB • Secure ETB checkout via Chapa</span>
+        <a href="order-tracking.php">Track Order</a>
+      </div>
+    </div>
+
+    <!-- Main Navigation Header -->
+    <header class="site-header">
+      <div class="container header-main">
+        <button type="button" class="mobile-menu-toggle" aria-label="Toggle categories" aria-expanded="false" data-menu-toggle>
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <a href="index.php" class="brand-logo" aria-label="EthioCart Home">
+          <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+          <span>Ethio<strong>Cart</strong></span>
+        </a>
+
+        <form class="search-bar" action="search.php" method="get" role="search">
+          <label for="global-search" class="sr-only">Search products</label>
+          <input id="global-search" type="search" name="q" placeholder="Search laptops, phones, shoes, fashion..." autocomplete="off">
+          <button type="submit" class="btn btn-primary" aria-label="Search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+        </form>
+
+        <nav class="header-actions" aria-label="Customer shortcuts">
+          <a href="wishlist.php" class="icon-link" title="Wishlist">
+            <i class="fa-regular fa-heart"></i>
+            <span>Wishlist</span>
+          </a>
+          <a href="profile.php" class="icon-link" title="Account">
+            <i class="fa-regular fa-user"></i>
+            <span>Account</span>
+          </a>
+          <a href="cart.php" class="icon-link cart-link" title="Shopping Cart">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span>Cart</span>
+            <span class="badge" data-cart-count>0</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Category Navigation Bar -->
+      <nav class="category-nav" aria-label="Product categories" data-nav-drawer>
+        <div class="container category-list">
+          <a href="shop.php">All Products</a>
+          <a href="category.php?slug=electronics">Electronics</a>
+          <a href="category.php?slug=computers">Computers</a>
+          <a href="category.php?slug=smartphones">Smartphones</a>
+          <a href="category.php?slug=fashion">Fashion</a>
+          <a href="category.php?slug=shoes">Shoes</a>
+          <a href="category.php?slug=home-and-living">Home & Living</a>
+          <a href="category.php?slug=accessories">Accessories</a>
+          <a href="category.php?slug=beauty-and-personal-care">Beauty</a>
+          <a href="category.php?slug=sports-and-fitness">Sports & Fitness</a>
+        </div>
+      </nav>
+    </header>
+  </div>
+
+  <!-- =======================================================================
+       VIEW 1: CUSTOMER STOREFRONT
+       ======================================================================= -->
+  <div id="view-storefront" class="view-panel">
+    <main>
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="pill-tag">Chapa Verified Checkout • ETB</span>
+            <h1>Modern Essentials Delivered Across Ethiopia</h1>
+            <p>Shop computers, smartphones, footwear, and home gear with transparent ETB pricing, stock checks, and real-time order tracking.</p>
+            <div class="hero-cta">
+              <a href="shop.php" class="btn btn-primary">Shop Now</a>
+              <a href="shop.php?filter=offers" class="btn btn-navy">Special Offers</a>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <img src="assets/images/hero-showcase.jpg" alt="Featured electronics, headphones, and lifestyle products">
+          </div>
+        </div>
+      </section>
+
+      <!-- Featured Categories -->
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Featured Categories</h2>
+            <a href="shop.php" class="view-all">Browse all <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+          <div class="category-cards">
+            <a href="category.php?slug=computers" class="category-tile"><i class="fa-solid fa-laptop"></i><span>Computers</span></a>
+            <a href="category.php?slug=smartphones" class="category-tile"><i class="fa-solid fa-mobile-screen-button"></i><span>Smartphones</span></a>
+            <a href="category.php?slug=electronics" class="category-tile"><i class="fa-solid fa-bolt"></i><span>Electronics</span></a>
+            <a href="category.php?slug=fashion" class="category-tile"><i class="fa-solid fa-shirt"></i><span>Fashion</span></a>
+            <a href="category.php?slug=shoes" class="category-tile"><i class="fa-solid fa-shoe-prints"></i><span>Shoes</span></a>
+            <a href="category.php?slug=home-and-living" class="category-tile"><i class="fa-solid fa-couch"></i><span>Home & Living</span></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filterable & Sortable Product Grid -->
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Popular & Featured Products</h2>
+            <a href="shop.php" class="view-all">Full shop <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+
+          <div class="filter-toolbar" aria-label="Filter and sort products">
+            <div class="filter-controls">
+              <select id="filter-category" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Computers">Computers</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Smartphones">Smartphones</option>
+                <option value="Fashion">Fashion</option>
+              </select>
+
+              <select id="filter-availability" aria-label="Filter by stock status">
+                <option value="all">All Stock Statuses</option>
+                <option value="in_stock">In Stock</option>
+                <option value="low_stock">Low Stock</option>
+              </select>
+
+              <input id="filter-max-price" type="number" min="0" step="100" placeholder="Max Price (ETB)" aria-label="Maximum price in ETB">
+            </div>
+
+            <div class="filter-controls">
+              <select id="sort-products" aria-label="Sort products">
+                <option value="popularity">Sort: Popularity</option>
+                <option value="rating">Sort: Highest Rating</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-products" data-product-grid></div>
+        </div>
+      </section>
+
+      <!-- Promotional Banner -->
+      <section class="promo-banner">
+        <div class="container promo-inner">
+          <div>
+            <h3>Save Up to 10% with Code WELCOME10</h3>
+            <p>Valid on orders starting at 3,000.00 ETB • Instant server-validated discounts.</p>
+          </div>
+          <a href="checkout.php" class="btn btn-primary">Proceed to Checkout</a>
+        </div>
+      </section>
+
+      <!-- Customer Reviews & Newsletter -->
+      <section class="section">
+        <div class="container two-col-split">
+          <div class="reviews-panel">
+            <h2>Customer Reviews</h2>
+            <blockquote class="review-card">
+              <p>"Fast delivery in Addis Ababa and clear ETB pricing with no hidden surprises. Paying via Chapa took less than a minute."</p>
+              <footer>— Dawit Bekele • Verified Purchase • 5.0 ★</footer>
+            </blockquote>
+          </div>
+
+          <div class="newsletter-panel">
+            <h2>Newsletter Subscription</h2>
+            <p>Get notified about new arrivals, restocks, and special ETB promotions.</p>
+            <form class="newsletter-form" data-newsletter-form>
+              <label for="newsletter-email" class="sr-only">Email address</label>
+              <input id="newsletter-email" type="email" name="email" placeholder="you@example.com" required>
+              <button type="submit" class="btn btn-primary">Subscribe</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       VIEW 2: ABOUT US PAGE
+       ======================================================================= -->
+  <div id="view-about" class="view-panel" hidden>
+    <main>
+      <section class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="pill-tag">About EthioCart • Built for ETB Commerce</span>
+            <h1>Transparent Online Shopping Across Ethiopia</h1>
+            <p>We connect shoppers in Addis Ababa, regional hubs, and growing cities with verified products, clear ETB pricing, Chapa payment verification, and reliable order tracking.</p>
+            <div class="hero-cta">
+              <a href="shop.php" class="btn btn-primary">Browse Catalog</a>
+              <a href="contact.php" class="btn btn-navy">Contact Support</a>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <img src="assets/images/about-fulfillment.jpg" alt="EthioCart order fulfillment and customer support operations">
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>How We Operate</h2>
+            <a href="shipping-policy.php" class="view-all">Shipping details <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+
+          <div class="grid-products">
+            <article class="product-card">
+              <div>
+                <span class="product-cat">01 • Pricing & Payments</span>
+                <h3 class="product-title">Clear ETB Checkout via Chapa</h3>
+                <p>Every item is priced in Ethiopian Birr (ETB) with server-verified discounts, shipping rates, and Chapa transaction verification before inventory is deducted.</p>
+              </div>
+            </article>
+
+            <article class="product-card">
+              <div>
+                <span class="product-cat">02 • Stock Accuracy</span>
+                <h3 class="product-title">Real-Time Inventory Control</h3>
+                <p>Stock levels are tracked per SKU with low-stock alerts and atomic order checks so customers are protected from out-of-stock surprises.</p>
+              </div>
+            </article>
+
+            <article class="product-card">
+              <div>
+                <span class="product-cat">03 • Delivery & Tracking</span>
+                <h3 class="product-title">Order Status Transparency</h3>
+                <p>Follow every order from payment confirmation through processing, dispatch, and delivery using your unique order number.</p>
+              </div>
+            </article>
+
+            <article class="product-card">
+              <div>
+                <span class="product-cat">04 • Customer Support</span>
+                <h3 class="product-title">Responsive Assistance</h3>
+                <p>Need help with an order, address update, or return request? Our team assists customers by phone, email, and support tickets.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="kpi-grid" aria-label="Store highlights">
+            <article class="kpi-card">
+              <span class="kpi-label">Currency</span>
+              <strong class="kpi-value">ETB</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Product Categories</span>
+              <strong class="kpi-value">9+</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Free Addis Delivery</span>
+              <strong class="kpi-value">5,000+ ETB</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Payment Gateway</span>
+              <strong class="kpi-value">Chapa API</strong>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       VIEW 3: ADMIN DASHBOARD
+       ======================================================================= -->
+  <div id="view-admin" class="view-panel" hidden>
+    <div class="admin-shell">
+      <!-- Admin Sidebar -->
+      <aside class="admin-sidebar" aria-label="Admin sidebar navigation">
+        <div class="admin-brand">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>EthioCart Admin</span>
+        </div>
+        <nav class="admin-nav">
+          <a href="admin/dashboard.php" class="active"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+          <a href="admin/products.php"><i class="fa-solid fa-box"></i> Products</a>
+          <a href="admin/categories.php"><i class="fa-solid fa-layer-group"></i> Categories</a>
+          <a href="admin/orders.php"><i class="fa-solid fa-receipt"></i> Orders</a>
+          <a href="admin/customers.php"><i class="fa-solid fa-users"></i> Customers</a>
+          <a href="admin/payments.php"><i class="fa-solid fa-credit-card"></i> Payments</a>
+          <a href="admin/inventory.php"><i class="fa-solid fa-warehouse"></i> Inventory</a>
+          <a href="admin/reviews.php"><i class="fa-regular fa-star"></i> Reviews</a>
+          <a href="admin/coupons.php"><i class="fa-solid fa-ticket"></i> Coupons</a>
+          <a href="admin/reports.php"><i class="fa-solid fa-chart-line"></i> Reports</a>
+          <a href="admin/settings.php"><i class="fa-solid fa-gear"></i> Store Settings</a>
+          <a href="admin/profile.php"><i class="fa-solid fa-user-gear"></i> Admin Profile</a>
+          <a href="auth/logout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </nav>
+      </aside>
+
+      <!-- Admin Main Workspace -->
+      <div class="admin-main">
+        <header class="admin-topbar">
+          <h1>Admin Dashboard Overview</h1>
+          <span class="admin-user-pill">Role: Admin • Currency: ETB</span>
+        </header>
+
+        <!-- Key Store KPIs -->
+        <section class="kpi-grid" aria-label="Store KPI summary">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Revenue</span>
+            <strong class="kpi-value">482,650.00 ETB</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Orders</span>
+            <strong class="kpi-value">128</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Customers</span>
+            <strong class="kpi-value">84</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Products</span>
+            <strong class="kpi-value">36</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Pending Orders</span>
+            <strong class="kpi-value">7</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Completed Orders</span>
+            <strong class="kpi-value">109</strong>
+          </article>
+          <article class="kpi-card alert">
+            <span class="kpi-label">Low-Stock Products</span>
+            <strong class="kpi-value">4</strong>
+          </article>
+        </section>
+
+        <!-- Charts -->
+        <section class="charts-grid">
+          <div class="panel-card">
+            <h2>Monthly Sales (ETB)</h2>
+            <canvas id="salesChart" height="150"></canvas>
+          </div>
+          <div class="panel-card">
+            <h2>Top Products by Units Sold</h2>
+            <canvas id="productChart" height="150"></canvas>
+          </div>
+        </section>
+
+        <!-- Recent Orders & Signups -->
+        <section class="tables-grid">
+          <div class="panel-card">
+            <h2>Recent Orders</h2>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Order #</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>ORD-20261127-A1B</td>
+                    <td>Dawit Bekele</td>
+                    <td>73,150.00 ETB</td>
+                    <td><span class="status-pill status-paid">Paid</span></td>
+                  </tr>
+                  <tr>
+                    <td>ORD-20261127-C4D</td>
+                    <td>Selamawit Tadesse</td>
+                    <td>8,200.00 ETB</td>
+                    <td><span class="status-pill status-pending">Pending</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h2>Recent Customers</h2>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>City</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Dawit Bekele</td>
+                    <td>dawit@example.et</td>
+                    <td>Addis Ababa</td>
+                  </tr>
+                  <tr>
+                    <td>Selamawit Tadesse</td>
+                    <td>selam@example.et</td>
+                    <td>Hawassa</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SHARED FOOTER (Storefront & About)
+       ======================================================================= -->
+  <div id="shared-footer">
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <h3>EthioCart</h3>
+          <p>Online shopping across Ethiopia with ETB currency and Chapa payments.</p>
+          <p>Support: support@ethioshop.et • +251 11 550 0000</p>
+        </div>
+        <div>
+          <h4>Shop</h4>
+          <ul>
+            <li><a href="shop.php">All Products</a></li>
+            <li><a href="cart.php">Shopping Cart</a></li>
+            <li><a href="wishlist.php">Wishlist</a></li>
+            <li><a href="order-tracking.php">Track Order</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Support & Policies</h4>
+          <ul>
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="contact.php">Contact Us</a></li>
+            <li><a href="faq.php">FAQ</a></li>
+            <li><a href="shipping-policy.php">Shipping Policy</a></li>
+            <li><a href="returns-policy.php">Returns Policy</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Account & Legal</h4>
+          <ul>
+            <li><a href="privacy-policy.php">Privacy Policy</a></li>
+            <li><a href="terms.php">Terms & Conditions</a></li>
+            <li><a href="orders.php">Order History</a></li>
+            <li><a href="profile.php">Customer Profile</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <small>© 2026 EthioCart. All rights reserved.</small>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =======================================================================
+       VANILLA JAVASCRIPT (View Switching, Catalog Filters, Cart, Toasts & Charts)
+       ======================================================================= -->
+  <script>
+    (() => {
+      // Read CSRF token injected by PHP for authenticated/state-changing API calls
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+      // Sample catalog data for standalone UI preview; swap with /api/products.php in PHP
+      const SAMPLE_PRODUCTS = [
+        {
+          id: 1,
+          name: 'ProBook Ultra 14 Laptop (16GB / 512GB NVMe)',
+          category: 'Computers',
+          price: 78500,
+          discountPrice: 72900,
+          rating: 4.8,
+          reviews: 24,
+          stock: 14,
+          popularity: 95,
+          image: 'uploads/products/laptop-1.jpg'
+        },
+        {
+          id: 2,
+          name: 'Studio ANC Wireless Headphones',
+          category: 'Electronics',
+          price: 9400,
+          discountPrice: 7950,
+          rating: 4.7,
+          reviews: 41,
+          stock: 4,
+          popularity: 90,
+          image: 'uploads/products/headphones-1.jpg'
+        },
+        {
+          id: 3,
+          name: 'Nova X20 5G Smartphone (256GB)',
+          category: 'Smartphones',
+          price: 42000,
+          discountPrice: null,
+          rating: 4.9,
+          reviews: 33,
+          stock: 22,
+          popularity: 98,
+          image: 'uploads/products/phone-1.jpg'
+        },
+        {
+          id: 4,
+          name: 'Navy Tailored Overshirt Jacket',
+          category: 'Fashion',
+          price: 4600,
+          discountPrice: 3850,
+          rating: 4.5,
+          reviews: 18,
+          stock: 19,
+          popularity: 76,
+          image: 'uploads/products/jacket-1.jpg'
+        }
+      ];
+
+      let cartCount = 0;
+      const wishlistSet = new Set();
+      let chartsInitialized = false;
+
+      // Render non-blocking toast message in bottom-right stack
+      function showToast(message) {
+        let stack = document.querySelector('.toast-stack');
+        if (!stack) {
+          stack = document.createElement('div');
+          stack.className = 'toast-stack';
+          stack.setAttribute('aria-live', 'polite');
+          document.body.appendChild(stack);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        stack.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 3000);
+      }
+
+      // Format numeric values as Ethiopian Birr (ETB)
+      function formatETB(amount) {
+        return Number(amount).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }) + ' ETB';
+      }
+
+      // Render filtered and sorted product cards
+      function renderProducts() {
+        const grid = document.querySelector('[data-product-grid]');
+        if (!grid) return;
+
+        const categoryVal = document.getElementById('filter-category')?.value || 'all';
+        const availVal = document.getElementById('filter-availability')?.value || 'all';
+        const maxPriceVal = parseFloat(document.getElementById('filter-max-price')?.value || '');
+        const sortVal = document.getElementById('sort-products')?.value || 'popularity';
+
+        const filtered = SAMPLE_PRODUCTS
+          .filter((product) => {
+            const effectivePrice = product.discountPrice ?? product.price;
+            if (categoryVal !== 'all' && product.category !== categoryVal) return false;
+            if (availVal === 'in_stock' && product.stock <= 0) return false;
+            if (availVal === 'low_stock' && (product.stock <= 0 || product.stock > 5)) return false;
+            if (!Number.isNaN(maxPriceVal) && maxPriceVal > 0 && effectivePrice > maxPriceVal) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const priceA = a.discountPrice ?? a.price;
+            const priceB = b.discountPrice ?? b.price;
+            if (sortVal === 'price_asc') return priceA - priceB;
+            if (sortVal === 'price_desc') return priceB - priceA;
+            if (sortVal === 'rating') return b.rating - a.rating;
+            return b.popularity - a.popularity;
+          });
+
+        if (!filtered.length) {
+          grid.innerHTML = '<p>No products match the current filter criteria.</p>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map((product) => {
+          const hasDiscount = product.discountPrice && product.discountPrice < product.price;
+          const discountPct = hasDiscount
+            ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+            : 0;
+          const isWished = wishlistSet.has(product.id);
+
+          return `
+            <article class="product-card">
+              <div class="product-media">
+                ${hasDiscount ? `<span class="discount-badge">-${discountPct}%</span>` : ''}
+                <button type="button" class="wishlist-btn ${isWished ? 'active' : ''}"
+                        aria-label="Toggle wishlist" data-wishlist-id="${product.id}">
+                  <i class="${isWished ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                </button>
+                <a href="product.php?id=${product.id}">
+                  <img src="${product.image}" alt="${product.name}">
+                </a>
+              </div>
+              <div>
+                <span class="product-cat">${product.category}</span>
+                <h3 class="product-title"><a href="product.php?id=${product.id}">${product.name}</a></h3>
+                <div class="product-rating">
+                  <i class="fa-solid fa-star"></i>
+                  <span>${product.rating.toFixed(1)}</span>
+                  <small>(${product.reviews}) • Stock: ${product.stock}</small>
+                </div>
+                <div class="product-price">
+                  <strong>${formatETB(hasDiscount ? product.discountPrice : product.price)}</strong>
+                  ${hasDiscount ? `<del>${formatETB(product.price)}</del>` : ''}
+                </div>
+              </div>
+              <div class="product-actions">
+                <button type="button" class="btn btn-primary btn-block" data-add-cart="${product.id}">
+                  <i class="fa-solid fa-cart-plus"></i> Add to Cart
+                </button>
+                <a href="product.php?id=${product.id}" class="btn btn-navy">Details</a>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Initialize Chart.js charts when opening the Admin Dashboard view
+      function initAdminCharts() {
+        if (chartsInitialized || typeof Chart === 'undefined') return;
+        chartsInitialized = true;
+
+        const salesCtx = document.getElementById('salesChart')?.getContext('2d');
+        if (salesCtx) {
+          new Chart(salesCtx, {
+            type: 'line',
+            data: {
+              labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+              datasets: [{
+                label: 'Sales (ETB)',
+                data: [54000, 68500, 72000, 81200, 96400, 110550],
+                borderColor: '#d49b27',
+                backgroundColor: 'rgba(212, 155, 39, 0.16)',
+                fill: true,
+                tension: 0.35
+              }]
+            },
+            options: { responsive: true }
+          });
+        }
+
+        const prodCtx = document.getElementById('productChart')?.getContext('2d');
+        if (prodCtx) {
+          new Chart(prodCtx, {
+            type: 'bar',
+            data: {
+              labels: ['Studio ANC', 'Nova X20', 'Strider Shoes', 'ProBook 14'],
+              datasets: [{
+                label: 'Units Sold',
+                data: [89, 65, 54, 42],
+                backgroundColor: '#0f203d'
+              }]
+            },
+            options: { responsive: true }
+          });
+        }
+      }
+
+      // Switch between Storefront, About Us, and Admin Dashboard views
+      document.querySelectorAll('[data-view-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.viewTab;
+          document.querySelectorAll('[data-view-tab]').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+
+          const isAdmin = target === 'admin';
+          document.getElementById('shared-chrome').hidden = isAdmin;
+          document.getElementById('shared-footer').hidden = isAdmin;
+
+          document.getElementById('view-storefront').hidden = target !== 'storefront';
+          document.getElementById('view-about').hidden = target !== 'about';
+          document.getElementById('view-admin').hidden = !isAdmin;
+
+          if (isAdmin) {
+            initAdminCharts();
+          }
+        });
+      });
+
+      // Mobile category navigation toggle
+      const menuBtn = document.querySelector('[data-menu-toggle]');
+      const navDrawer = document.querySelector('[data-nav-drawer]');
+      menuBtn?.addEventListener('click', () => {
+        const expanded = navDrawer.classList.toggle('open');
+        menuBtn.setAttribute('aria-expanded', String(expanded));
+      });
+
+      // Listen to catalog filters and sort selector
+      ['filter-category', 'filter-availability', 'filter-max-price', 'sort-products'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', renderProducts);
+        document.getElementById(id)?.addEventListener('change', renderProducts);
+      });
+
+      // Handle Add to Cart and Wishlist toggles via event delegation
+      document.addEventListener('click', (event) => {
+        const cartBtn = event.target.closest('[data-add-cart]');
+        if (cartBtn) {
+          cartCount += 1;
+          document.querySelectorAll('[data-cart-count]').forEach((badge) => {
+            badge.textContent = String(cartCount);
+          });
+          showToast('Added item to cart');
+        }
+
+        const wishBtn = event.target.closest('[data-wishlist-id]');
+        if (wishBtn) {
+          const productId = Number(wishBtn.dataset.wishlistId);
+          if (wishlistSet.has(productId)) {
+            wishlistSet.delete(productId);
+            showToast('Removed from wishlist');
+          } else {
+            wishlistSet.add(productId);
+            showToast('Saved to wishlist');
+          }
+          renderProducts();
+        }
+      });
+
+      // Handle newsletter subscription
+      document.querySelector('[data-newsletter-form]')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const email = event.target.querySelector('input[type="email"]')?.value || '';
+        showToast(`Subscribed ${email} for weekly ETB offers`);
+        event.target.reset();
+      });
+
+      // Initial render
+      renderProducts();
+      if (csrfToken && csrfToken !== 'REPLACE_WITH_SERVER_CSRF_TOKEN') {
+        console.debug('CSRF token initialized');
+      }
+    })();
+  </script>
+</body>
+</html>
