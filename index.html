@@ -1022,6 +1022,8 @@
                 <option value="Electronics">Electronics</option>
                 <option value="Smartphones">Smartphones</option>
                 <option value="Fashion">Fashion</option>
+                <option value="Shoes">Shoes</option>
+                <option value="Home and Living">Home & Living</option>
               </select>
 
               <select id="filter-availability" aria-label="Filter by stock status">
@@ -1240,6 +1242,20 @@
           </article>
         </section>
 
+        <!-- Dashboard Fulfillment & Stock Operations Snapshot -->
+        <section class="panel-card" style="margin-bottom: 1.5rem;">
+          <h2>Fulfillment & Stock Operations</h2>
+          <div class="hero-grid" style="align-items: center;">
+            <div>
+              <p>Track warehouse stock movements, verify paid Chapa orders, and clear low-stock alerts before dispatch.</p>
+              <a href="admin/inventory.php" class="btn btn-navy">Open Inventory Manager</a>
+            </div>
+            <div class="hero-visual">
+              <img src="assets/images/admin-fulfillment.jpg" alt="Warehouse order fulfillment and inventory tracking">
+            </div>
+          </div>
+        </section>
+
         <!-- Charts -->
         <section class="charts-grid">
           <div class="panel-card">
@@ -1369,7 +1385,7 @@
       // Read CSRF token injected by PHP for authenticated/state-changing API calls
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-      // Sample catalog data for standalone UI preview; swap with /api/products.php in PHP
+      // Sample catalog data mapped to /uploads/products/ assets; swap with /api/products.php in PHP
       const SAMPLE_PRODUCTS = [
         {
           id: 1,
@@ -1409,7 +1425,7 @@
         },
         {
           id: 4,
-          name: 'Navy Tailored Overshirt Jacket',
+          name: 'Structured Overshirt Jacket',
           category: 'Fashion',
           price: 4600,
           discountPrice: 3850,
@@ -1418,6 +1434,30 @@
           stock: 19,
           popularity: 76,
           image: 'uploads/products/jacket-1.jpg'
+        },
+        {
+          id: 5,
+          name: 'Strider Pro Cushion Running Shoes',
+          category: 'Shoes',
+          price: 6800,
+          discountPrice: null,
+          rating: 4.6,
+          reviews: 29,
+          stock: 3,
+          popularity: 85,
+          image: 'uploads/products/shoes-1.jpg'
+        },
+        {
+          id: 6,
+          name: 'Minimalist Brass & Matte Desk Lamp',
+          category: 'Home and Living',
+          price: 3900,
+          discountPrice: 3300,
+          rating: 4.8,
+          reviews: 15,
+          stock: 11,
+          popularity: 72,
+          image: 'uploads/products/lamp-1.jpg'
         }
       ];
 
